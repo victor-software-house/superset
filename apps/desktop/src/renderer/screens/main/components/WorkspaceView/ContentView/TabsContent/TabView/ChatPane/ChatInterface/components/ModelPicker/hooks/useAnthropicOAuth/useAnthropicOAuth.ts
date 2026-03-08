@@ -1,6 +1,5 @@
-import { chatServiceTrpc } from "@superset/chat/client";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { electronTrpcClient } from "renderer/lib/trpc-client";
+import { electronTrpc } from "renderer/lib/electron-trpc";
 
 function getErrorMessage(error: unknown, fallback: string): string {
 	if (error instanceof Error && error.message.trim()) {
@@ -28,7 +27,7 @@ interface AnthropicOAuthDialogState {
 }
 
 interface UseAnthropicOAuthResult {
-	isAnthropicAuthenticated: boolean;
+	isAnthropicOAuthAuthenticated: boolean;
 	isStartingOAuth: boolean;
 	startAnthropicOAuth: () => Promise<void>;
 	oauthDialog: AnthropicOAuthDialogState;
@@ -42,57 +41,48 @@ export function useAnthropicOAuth({
 	const [oauthUrl, setOauthUrl] = useState<string | null>(null);
 	const [oauthCode, setOauthCode] = useState("");
 	const [oauthError, setOauthError] = useState<string | null>(null);
-	const [hasPendingOAuthSession, setHasPendingOAuthSession] = useState(false);
+	const [sessionId, setSessionId] = useState<string | null>(null);
 
 	const { data: anthropicStatus, refetch: refetchAnthropicStatus } =
-		chatServiceTrpc.auth.getAnthropicStatus.useQuery();
+		electronTrpc.oauth.getProviderStatus.useQuery({ provider: "anthropic" });
 	const startAnthropicOAuthMutation =
-		chatServiceTrpc.auth.startAnthropicOAuth.useMutation();
+		electronTrpc.oauth.startLogin.useMutation();
 	const completeAnthropicOAuthMutation =
-		chatServiceTrpc.auth.completeAnthropicOAuth.useMutation();
-	const cancelAnthropicOAuthMutation =
-		chatServiceTrpc.auth.cancelAnthropicOAuth.useMutation();
+		electronTrpc.oauth.completeLogin.useMutation();
 
 	useEffect(() => {
 		if (!isModelSelectorOpen) return;
 		void refetchAnthropicStatus();
 	}, [isModelSelectorOpen, refetchAnthropicStatus]);
 
-	const openExternalUrl = useCallback(async (url: string) => {
+	const openOAuthUrl = useCallback(async (url: string) => {
 		try {
-			await electronTrpcClient.external.openUrl.mutate(url);
-		} catch (ipcError) {
-			console.error("[model-picker] external.openUrl failed:", ipcError);
-			throw ipcError;
-		}
-	}, []);
-
-	const openOAuthUrl = useCallback(async () => {
-		if (!oauthUrl) return;
-		try {
-			await openExternalUrl(oauthUrl);
+			window.open(url, "_blank");
 			setOauthError(null);
 		} catch (error) {
 			setOauthError(getErrorMessage(error, "Failed to open browser"));
 		}
-	}, [oauthUrl, openExternalUrl]);
+	}, []);
 
 	const startAnthropicOAuth = useCallback(async () => {
 		setOauthError(null);
 
 		try {
-			const result = await startAnthropicOAuthMutation.mutateAsync();
+			const result = await startAnthropicOAuthMutation.mutateAsync({
+				provider: "anthropic",
+			});
 			setOauthUrl(result.url);
 			setOauthCode("");
-			setHasPendingOAuthSession(true);
+			setSessionId(result.sessionId);
 			setOauthDialogOpen(true);
+			void openOAuthUrl(result.url);
 		} catch (error) {
 			setOauthDialogOpen(true);
 			setOauthError(
 				getErrorMessage(error, "Failed to start Anthropic OAuth flow"),
 			);
 		}
-	}, [startAnthropicOAuthMutation]);
+	}, [startAnthropicOAuthMutation, openOAuthUrl]);
 
 	const copyOAuthUrl = useCallback(async () => {
 		if (!oauthUrl) return;
@@ -106,15 +96,15 @@ export function useAnthropicOAuth({
 
 	const completeAnthropicOAuth = useCallback(async () => {
 		const code = oauthCode.trim();
-		if (!code) return;
+		if (!code || !sessionId) return;
 
 		setOauthError(null);
 		try {
-			await completeAnthropicOAuthMutation.mutateAsync({ code });
-			setHasPendingOAuthSession(false);
+			await completeAnthropicOAuthMutation.mutateAsync({ sessionId, code });
 			setOauthDialogOpen(false);
 			setOauthUrl(null);
 			setOauthCode("");
+			setSessionId(null);
 			onModelSelectorOpenChange(true);
 			await refetchAnthropicStatus();
 		} catch (error) {
@@ -125,6 +115,7 @@ export function useAnthropicOAuth({
 	}, [
 		completeAnthropicOAuthMutation,
 		oauthCode,
+		sessionId,
 		onModelSelectorOpenChange,
 		refetchAnthropicStatus,
 	]);
@@ -138,34 +129,10 @@ export function useAnthropicOAuth({
 			setOauthCode("");
 			setOauthError(null);
 			setOauthUrl(null);
-
-			if (hasPendingOAuthSession) {
-				void cancelAnthropicOAuthMutation
-					.mutateAsync()
-					.then(() => {
-						setHasPendingOAuthSession(false);
-					})
-					.catch((error) => {
-						console.error(
-							"[model-picker] Failed to cancel Anthropic OAuth:",
-							error,
-						);
-						setOauthError(
-							getErrorMessage(
-								error,
-								"Failed to cancel Anthropic OAuth session",
-							),
-						);
-					});
-			}
+			setSessionId(null);
 		},
-		[
-			cancelAnthropicOAuthMutation,
-			hasPendingOAuthSession,
-			onModelSelectorOpenChange,
-		],
+		[onModelSelectorOpenChange],
 	);
-
 	const oauthDialog = useMemo(
 		() => ({
 			open: oauthDialogOpen,
@@ -178,7 +145,7 @@ export function useAnthropicOAuth({
 				setOauthCode(value);
 			},
 			onOpenAuthUrl: () => {
-				void openOAuthUrl();
+				if (oauthUrl) void openOAuthUrl(oauthUrl);
 			},
 			onCopyAuthUrl: () => {
 				void copyOAuthUrl();
@@ -201,7 +168,7 @@ export function useAnthropicOAuth({
 	);
 
 	return {
-		isAnthropicAuthenticated: anthropicStatus?.authenticated ?? false,
+		isAnthropicOAuthAuthenticated: anthropicStatus?.status === "connected",
 		isStartingOAuth: startAnthropicOAuthMutation.isPending,
 		startAnthropicOAuth,
 		oauthDialog,

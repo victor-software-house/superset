@@ -54,7 +54,7 @@ export function ModelPicker({
 		useState<AuthProvider | null>(null);
 
 	const {
-		isAnthropicAuthenticated,
+		isAnthropicOAuthAuthenticated,
 		isStartingOAuth,
 		startAnthropicOAuth,
 		oauthDialog: anthropicOAuthDialog,
@@ -63,7 +63,7 @@ export function ModelPicker({
 		onModelSelectorOpenChange: onOpenChange,
 	});
 	const {
-		isAnthropicApiKeyConfigured,
+		isAnthropicAuthenticated: isAnthropicApiKeyConfigured,
 		isSavingAnthropicApiKey,
 		openAnthropicApiKeyDialog,
 		apiKeyDialog: anthropicApiKeyDialog,
@@ -72,8 +72,7 @@ export function ModelPicker({
 		onModelSelectorOpenChange: onOpenChange,
 	});
 	const {
-		isOpenAIAuthenticated,
-		isOpenAIApiKeyConfigured,
+		isOpenAIAuthenticated: isOpenAIApiKeyConfigured,
 		isSavingOpenAIApiKey,
 		openOpenAIApiKeyDialog,
 		apiKeyDialog,
@@ -82,6 +81,7 @@ export function ModelPicker({
 		onModelSelectorOpenChange: onOpenChange,
 	});
 	const {
+		isOpenAIOAuthAuthenticated,
 		isStartingOAuth: isStartingOpenAIOAuth,
 		startOpenAIOAuth,
 		oauthDialog: openAIOAuthDialog,
@@ -89,7 +89,14 @@ export function ModelPicker({
 		isModelSelectorOpen: open,
 		onModelSelectorOpenChange: onOpenChange,
 	});
+
+	const isAnthropicAuthenticated =
+		isAnthropicOAuthAuthenticated || isAnthropicApiKeyConfigured;
+	const isOpenAIAuthenticated =
+		isOpenAIOAuthAuthenticated || isOpenAIApiKeyConfigured;
+
 	const isAuthMethodDialogOpen = authMethodProvider !== null;
+
 	const isAuthMethodDialogPending =
 		isSavingAnthropicApiKey ||
 		isStartingOAuth ||
@@ -134,12 +141,14 @@ export function ModelPicker({
 								provider={provider}
 								models={providerModels}
 								isAnthropicAuthenticated={isAnthropicAuthenticated}
+								isAnthropicOAuthAuthenticated={isAnthropicOAuthAuthenticated}
 								isAnthropicOAuthPending={isStartingOAuth}
 								isAnthropicApiKeyPending={isSavingAnthropicApiKey}
 								onOpenAnthropicAuthModal={() => {
 									openAuthMethodDialog("anthropic");
 								}}
 								isOpenAIAuthenticated={isOpenAIAuthenticated}
+								isOpenAIOAuthAuthenticated={isOpenAIOAuthAuthenticated}
 								isOpenAIOAuthPending={isStartingOpenAIOAuth}
 								isOpenAIApiKeyPending={isSavingOpenAIApiKey}
 								onOpenOpenAIAuthModal={() => {

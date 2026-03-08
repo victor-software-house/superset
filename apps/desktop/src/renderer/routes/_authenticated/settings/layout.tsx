@@ -23,7 +23,9 @@ const SECTION_ORDER: SettingsSection[] = [
 	"appearance",
 	"ringtones",
 	"keyboard",
+	"ai-providers",
 	"behavior",
+
 	"git",
 	"terminal",
 	"organization",
@@ -41,7 +43,9 @@ function getSectionFromPath(pathname: string): SettingsSection | null {
 	if (pathname.includes("/settings/appearance")) return "appearance";
 	if (pathname.includes("/settings/ringtones")) return "ringtones";
 	if (pathname.includes("/settings/keyboard")) return "keyboard";
+	if (pathname.includes("/settings/ai-providers")) return "ai-providers";
 	if (pathname.includes("/settings/behavior")) return "behavior";
+
 	if (pathname.includes("/settings/git")) return "git";
 	if (pathname.includes("/settings/terminal")) return "terminal";
 	if (pathname.includes("/settings/integrations")) return "integrations";
@@ -63,8 +67,11 @@ function getPathFromSection(section: SettingsSection): string {
 			return "/settings/ringtones";
 		case "keyboard":
 			return "/settings/keyboard";
+		case "ai-providers":
+			return "/settings/ai-providers";
 		case "behavior":
 			return "/settings/behavior";
+
 		case "git":
 			return "/settings/git";
 		case "terminal":

@@ -5,6 +5,7 @@ import { KeyRoundIcon, Loader2Icon } from "lucide-react";
 interface OpenAIProviderHeadingProps {
 	heading: string;
 	isConnected: boolean;
+	isOAuthConnected?: boolean;
 	isPending: boolean;
 	onOpenAuthModal: () => void;
 }
@@ -12,6 +13,7 @@ interface OpenAIProviderHeadingProps {
 export function OpenAIProviderHeading({
 	heading,
 	isConnected,
+	isOAuthConnected,
 	isPending,
 	onOpenAuthModal,
 }: OpenAIProviderHeadingProps) {
@@ -19,7 +21,19 @@ export function OpenAIProviderHeading({
 
 	return (
 		<div className="text-muted-foreground flex items-center justify-between px-2 py-1.5 text-xs font-medium">
-			<span>{heading}</span>
+			<div className="flex items-center gap-1.5">
+				<span>{heading}</span>
+				{isOAuthConnected && (
+					<Tooltip>
+						<TooltipTrigger asChild>
+							<div className="size-1.5 rounded-full bg-green-500" />
+						</TooltipTrigger>
+						<TooltipContent side="top" sideOffset={6} showArrow={false}>
+							OAuth Connected
+						</TooltipContent>
+					</Tooltip>
+				)}
+			</div>
 			<Tooltip>
 				<TooltipTrigger asChild>
 					<Button

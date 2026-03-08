@@ -36,6 +36,7 @@ const ENABLE_MASTRA_MCP_SERVERS = false;
 export interface ChatMastraServiceOptions {
 	headers: () => Record<string, string> | Promise<Record<string, string>>;
 	apiUrl: string;
+	onBeforeAgentCall?: () => Promise<void> | void;
 }
 
 export class ChatMastraService {
@@ -233,6 +234,9 @@ export class ChatMastraService {
 						await onUserPromptSubmit(runtime, userMessage);
 						const submittedUserMessage = input.payload.content.trim();
 						const selectedModel = input.metadata?.model?.trim();
+						if (this.opts.onBeforeAgentCall) {
+							await this.opts.onBeforeAgentCall();
+						}
 						if (selectedModel) {
 							await runtime.harness.switchModel({
 								modelId: selectedModel,
@@ -260,6 +264,9 @@ export class ChatMastraService {
 							input.payload.content.trim() || "[non-text message]";
 						await onUserPromptSubmit(runtime, userMessage);
 						const submittedUserMessage = input.payload.content.trim();
+						if (this.opts.onBeforeAgentCall) {
+							await this.opts.onBeforeAgentCall();
+						}
 						await restartRuntimeFromUserMessage(runtime, {
 							messageId: input.messageId,
 							payload: input.payload,
@@ -297,6 +304,9 @@ export class ChatMastraService {
 								input.sessionId,
 								input.cwd,
 							);
+							if (this.opts.onBeforeAgentCall) {
+								await this.opts.onBeforeAgentCall();
+							}
 							return runtime.harness.respondToToolApproval(input.payload);
 						}),
 				}),
@@ -309,6 +319,9 @@ export class ChatMastraService {
 								input.sessionId,
 								input.cwd,
 							);
+							if (this.opts.onBeforeAgentCall) {
+								await this.opts.onBeforeAgentCall();
+							}
 							if (
 								runtime.pendingSandboxQuestion?.questionId ===
 								input.payload.questionId
@@ -327,6 +340,9 @@ export class ChatMastraService {
 								input.sessionId,
 								input.cwd,
 							);
+							if (this.opts.onBeforeAgentCall) {
+								await this.opts.onBeforeAgentCall();
+							}
 							return runtime.harness.respondToPlanApproval(input.payload);
 						}),
 				}),

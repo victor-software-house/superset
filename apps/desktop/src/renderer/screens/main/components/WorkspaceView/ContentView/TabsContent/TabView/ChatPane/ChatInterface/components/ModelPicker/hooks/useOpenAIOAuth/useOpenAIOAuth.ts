@@ -1,6 +1,5 @@
-import { chatServiceTrpc } from "@superset/chat/client";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { electronTrpcClient } from "renderer/lib/trpc-client";
+import { electronTrpc } from "renderer/lib/electron-trpc";
 
 function getErrorMessage(error: unknown, fallback: string): string {
 	if (error instanceof Error && error.message.trim()) {
@@ -28,12 +27,11 @@ interface OpenAIOAuthDialogState {
 }
 
 interface UseOpenAIOAuthResult {
-	isOpenAIAuthenticated: boolean;
+	isOpenAIOAuthAuthenticated: boolean;
 	isStartingOAuth: boolean;
 	startOpenAIOAuth: () => Promise<void>;
 	oauthDialog: OpenAIOAuthDialogState;
 }
-
 export function useOpenAIOAuth({
 	isModelSelectorOpen,
 	onModelSelectorOpenChange,
@@ -42,56 +40,46 @@ export function useOpenAIOAuth({
 	const [oauthUrl, setOauthUrl] = useState<string | null>(null);
 	const [oauthCode, setOauthCode] = useState("");
 	const [oauthError, setOauthError] = useState<string | null>(null);
-	const [hasPendingOAuthSession, setHasPendingOAuthSession] = useState(false);
+	const [sessionId, setSessionId] = useState<string | null>(null);
 
 	const { data: openAIStatus, refetch: refetchOpenAIStatus } =
-		chatServiceTrpc.auth.getOpenAIStatus.useQuery();
-	const startOpenAIOAuthMutation =
-		chatServiceTrpc.auth.startOpenAIOAuth.useMutation();
+		electronTrpc.oauth.getProviderStatus.useQuery({ provider: "openai" });
+	const startOpenAIOAuthMutation = electronTrpc.oauth.startLogin.useMutation();
 	const completeOpenAIOAuthMutation =
-		chatServiceTrpc.auth.completeOpenAIOAuth.useMutation();
-	const cancelOpenAIOAuthMutation =
-		chatServiceTrpc.auth.cancelOpenAIOAuth.useMutation();
+		electronTrpc.oauth.completeLogin.useMutation();
 
 	useEffect(() => {
 		if (!isModelSelectorOpen) return;
 		void refetchOpenAIStatus();
 	}, [isModelSelectorOpen, refetchOpenAIStatus]);
 
-	const openExternalUrl = useCallback(async (url: string) => {
+	const openOAuthUrl = useCallback(async (url: string) => {
 		try {
-			await electronTrpcClient.external.openUrl.mutate(url);
-		} catch (ipcError) {
-			console.error("[model-picker] external.openUrl failed:", ipcError);
-			throw ipcError;
-		}
-	}, []);
-
-	const openOAuthUrl = useCallback(async () => {
-		if (!oauthUrl) return;
-		try {
-			await openExternalUrl(oauthUrl);
+			window.open(url, "_blank");
 			setOauthError(null);
 		} catch (error) {
 			setOauthError(getErrorMessage(error, "Failed to open browser"));
 		}
-	}, [oauthUrl, openExternalUrl]);
+	}, []);
 
 	const startOpenAIOAuth = useCallback(async () => {
 		setOauthError(null);
 		try {
-			const result = await startOpenAIOAuthMutation.mutateAsync();
+			const result = await startOpenAIOAuthMutation.mutateAsync({
+				provider: "openai",
+			});
 			setOauthUrl(result.url);
 			setOauthCode("");
-			setHasPendingOAuthSession(true);
+			setSessionId(result.sessionId);
 			setOauthDialogOpen(true);
+			void openOAuthUrl(result.url);
 		} catch (error) {
 			setOauthDialogOpen(true);
 			setOauthError(
 				getErrorMessage(error, "Failed to start OpenAI OAuth flow"),
 			);
 		}
-	}, [startOpenAIOAuthMutation]);
+	}, [startOpenAIOAuthMutation, openOAuthUrl]);
 
 	const copyOAuthUrl = useCallback(async () => {
 		if (!oauthUrl) return;
@@ -108,12 +96,13 @@ export function useOpenAIOAuth({
 		try {
 			const code = oauthCode.trim();
 			await completeOpenAIOAuthMutation.mutateAsync({
+				sessionId: sessionId!,
 				code: code.length > 0 ? code : undefined,
 			});
-			setHasPendingOAuthSession(false);
 			setOauthDialogOpen(false);
 			setOauthUrl(null);
 			setOauthCode("");
+			setSessionId(null);
 			onModelSelectorOpenChange(true);
 			await refetchOpenAIStatus();
 		} catch (error) {
@@ -122,6 +111,7 @@ export function useOpenAIOAuth({
 	}, [
 		completeOpenAIOAuthMutation,
 		oauthCode,
+		sessionId,
 		onModelSelectorOpenChange,
 		refetchOpenAIStatus,
 	]);
@@ -135,31 +125,10 @@ export function useOpenAIOAuth({
 			setOauthCode("");
 			setOauthError(null);
 			setOauthUrl(null);
-
-			if (hasPendingOAuthSession) {
-				void cancelOpenAIOAuthMutation
-					.mutateAsync()
-					.then(() => {
-						setHasPendingOAuthSession(false);
-					})
-					.catch((error) => {
-						console.error(
-							"[model-picker] Failed to cancel OpenAI OAuth:",
-							error,
-						);
-						setOauthError(
-							getErrorMessage(error, "Failed to cancel OpenAI OAuth session"),
-						);
-					});
-			}
+			setSessionId(null);
 		},
-		[
-			cancelOpenAIOAuthMutation,
-			hasPendingOAuthSession,
-			onModelSelectorOpenChange,
-		],
+		[onModelSelectorOpenChange],
 	);
-
 	const oauthDialog = useMemo(
 		() => ({
 			open: oauthDialogOpen,
@@ -172,7 +141,7 @@ export function useOpenAIOAuth({
 				setOauthCode(value);
 			},
 			onOpenAuthUrl: () => {
-				void openOAuthUrl();
+				if (oauthUrl) void openOAuthUrl(oauthUrl);
 			},
 			onCopyAuthUrl: () => {
 				void copyOAuthUrl();
@@ -195,7 +164,7 @@ export function useOpenAIOAuth({
 	);
 
 	return {
-		isOpenAIAuthenticated: openAIStatus?.authenticated ?? false,
+		isOpenAIOAuthAuthenticated: openAIStatus?.status === "connected",
 		isStartingOAuth: startOpenAIOAuthMutation.isPending,
 		startOpenAIOAuth,
 		oauthDialog,

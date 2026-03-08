@@ -18,10 +18,12 @@ interface ModelProviderGroupProps {
 	provider: string;
 	models: ModelOption[];
 	isAnthropicAuthenticated: boolean;
+	isAnthropicOAuthAuthenticated: boolean;
 	isAnthropicOAuthPending: boolean;
 	isAnthropicApiKeyPending: boolean;
 	onOpenAnthropicAuthModal: () => void;
 	isOpenAIAuthenticated: boolean;
+	isOpenAIOAuthAuthenticated: boolean;
 	isOpenAIOAuthPending: boolean;
 	isOpenAIApiKeyPending: boolean;
 	onOpenOpenAIAuthModal: () => void;
@@ -33,10 +35,12 @@ export function ModelProviderGroup({
 	provider,
 	models,
 	isAnthropicAuthenticated,
+	isAnthropicOAuthAuthenticated,
 	isAnthropicOAuthPending,
 	isAnthropicApiKeyPending,
 	onOpenAnthropicAuthModal,
 	isOpenAIAuthenticated,
+	isOpenAIOAuthAuthenticated,
 	isOpenAIOAuthPending,
 	isOpenAIApiKeyPending,
 	onOpenOpenAIAuthModal,
@@ -65,6 +69,7 @@ export function ModelProviderGroup({
 				<AnthropicProviderHeading
 					heading={heading}
 					isConnected={isConnected}
+					isOAuthConnected={isAnthropicOAuthAuthenticated}
 					isPending={isAnthropicOAuthPending || isAnthropicApiKeyPending}
 					onOpenAuthModal={onOpenAnthropicAuthModal}
 				/>
@@ -72,11 +77,11 @@ export function ModelProviderGroup({
 				<OpenAIProviderHeading
 					heading={heading}
 					isConnected={isConnected}
+					isOAuthConnected={isOpenAIOAuthAuthenticated}
 					isPending={isOpenAIApiKeyPending || isOpenAIOAuthPending}
 					onOpenAuthModal={onOpenOpenAIAuthModal}
 				/>
 			) : null}
-
 			{models.map((model) => {
 				const logo = providerToLogo(model.provider);
 				const modelDisabled =

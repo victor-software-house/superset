@@ -11,6 +11,7 @@ export type SettingsSection =
 	| "appearance"
 	| "ringtones"
 	| "keyboard"
+	| "ai-providers"
 	| "behavior"
 	| "git"
 	| "terminal"

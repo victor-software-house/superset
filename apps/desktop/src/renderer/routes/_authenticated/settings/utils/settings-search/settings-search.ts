@@ -21,7 +21,12 @@ export const SETTING_ITEM_ID = {
 	RINGTONES_NOTIFICATION: "ringtones-notification",
 
 	KEYBOARD_SHORTCUTS: "keyboard-shortcuts",
+
+	AI_PROVIDERS_ANTHROPIC: "ai-providers-anthropic",
+	AI_PROVIDERS_OPENAI: "ai-providers-openai",
+
 	BEHAVIOR_CONFIRM_QUIT: "behavior-confirm-quit",
+
 	BEHAVIOR_TELEMETRY: "behavior-telemetry",
 	BEHAVIOR_FILE_OPEN_MODE: "behavior-file-open-mode",
 	BEHAVIOR_RESOURCE_MONITOR: "behavior-resource-monitor",
@@ -338,7 +343,22 @@ export const SETTINGS_ITEMS: SettingsItem[] = [
 		],
 	},
 	{
+		id: SETTING_ITEM_ID.AI_PROVIDERS_ANTHROPIC,
+		section: "ai-providers",
+		title: "Anthropic",
+		description: "Connect your Anthropic / Claude account",
+		keywords: ["ai", "provider", "anthropic", "claude", "oauth", "connect"],
+	},
+	{
+		id: SETTING_ITEM_ID.AI_PROVIDERS_OPENAI,
+		section: "ai-providers",
+		title: "OpenAI",
+		description: "Connect your OpenAI / ChatGPT account",
+		keywords: ["ai", "provider", "openai", "chatgpt", "oauth", "connect"],
+	},
+	{
 		id: SETTING_ITEM_ID.BEHAVIOR_CONFIRM_QUIT,
+
 		section: "behavior",
 		title: "Confirm before quitting",
 		description: "Show a confirmation dialog when quitting the app",

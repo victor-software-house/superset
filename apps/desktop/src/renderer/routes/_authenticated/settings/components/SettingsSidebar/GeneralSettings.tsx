@@ -4,6 +4,7 @@ import {
 	HiOutlineBell,
 	HiOutlineBuildingOffice2,
 	HiOutlineCommandLine,
+	HiOutlineCpuChip,
 	HiOutlineCreditCard,
 	HiOutlineDevicePhoneMobile,
 	HiOutlineKey,
@@ -27,6 +28,7 @@ type SettingsRoute =
 	| "/settings/appearance"
 	| "/settings/ringtones"
 	| "/settings/keyboard"
+	| "/settings/ai-providers"
 	| "/settings/behavior"
 	| "/settings/git"
 	| "/settings/terminal"
@@ -77,8 +79,15 @@ const SECTION_GROUPS: SectionGroup[] = [
 				label: "Keyboard",
 				icon: <LuKeyboard className="h-4 w-4" />,
 			},
+			{
+				id: "/settings/ai-providers",
+				section: "ai-providers",
+				label: "AI Providers",
+				icon: <HiOutlineCpuChip className="h-4 w-4" />,
+			},
 		],
 	},
+
 	{
 		label: "Editor & Workflow",
 		items: [

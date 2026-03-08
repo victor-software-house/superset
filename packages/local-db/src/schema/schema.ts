@@ -7,6 +7,7 @@ import type {
 	FileOpenMode,
 	GitHubStatus,
 	GitStatus,
+	OAuthCredentials,
 	TerminalLinkBehavior,
 	TerminalPreset,
 	WorkspaceType,
@@ -208,6 +209,9 @@ export const settings = sqliteTable("settings", {
 	worktreeBaseDir: text("worktree_base_dir"),
 	openLinksInApp: integer("open_links_in_app", { mode: "boolean" }),
 	defaultEditor: text("default_editor").$type<ExternalApp>(),
+	oauthCredentials: text("oauth_credentials", {
+		mode: "json",
+	}).$type<OAuthCredentials>(),
 });
 
 export type InsertSettings = typeof settings.$inferInsert;

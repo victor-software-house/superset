@@ -165,3 +165,21 @@ export type BranchPrefixMode = (typeof BRANCH_PREFIX_MODES)[number];
 export const FILE_OPEN_MODES = ["split-pane", "new-tab"] as const;
 
 export type FileOpenMode = (typeof FILE_OPEN_MODES)[number];
+
+/**
+ * OAuth credential entry for a provider
+ */
+export const oauthCredentialEntrySchema = z.object({
+	accessToken: z.string(),
+	refreshToken: z.string().optional(),
+	expiresAt: z.number().optional(), // timestamp in milliseconds
+	scope: z.string().optional(),
+	tokenType: z.string().optional(),
+});
+
+export type OAuthCredentialEntry = z.infer<typeof oauthCredentialEntrySchema>;
+
+/**
+ * Record of OAuth credentials by provider
+ */
+export type OAuthCredentials = Record<string, OAuthCredentialEntry>;
