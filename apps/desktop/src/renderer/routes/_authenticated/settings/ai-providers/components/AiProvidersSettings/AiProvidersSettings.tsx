@@ -44,11 +44,30 @@ export function AiProvidersSettings({
 
 	const startLoginMutation = electronTrpc.oauth.startLogin.useMutation();
 	const completeLoginMutation = electronTrpc.oauth.completeLogin.useMutation();
+	const cancelLoginMutation = electronTrpc.oauth.cancelLogin.useMutation();
 	const disconnectMutation = electronTrpc.oauth.disconnect.useMutation();
+
+	function clearOAuthSessionState() {
+		setSessionId(null);
+		setAuthUrl(null);
+		setCode("");
+	}
+
+	async function handleCancelLogin() {
+		if (!sessionId) return;
+		try {
+			await cancelLoginMutation.mutateAsync({ sessionId });
+		} catch {
+			// Best effort cleanup for abandoned OAuth sessions.
+		} finally {
+			clearOAuthSessionState();
+		}
+	}
 
 	async function handleConnect(provider: "anthropic" | "openai") {
 		try {
 			setIsPending(true);
+			await handleCancelLogin();
 			const result = await startLoginMutation.mutateAsync({ provider });
 			setAuthUrl(result.url);
 			setSessionId(result.sessionId);
@@ -78,6 +97,7 @@ export function AiProvidersSettings({
 			toast.success(`Connected to ${provider}`);
 			setAnthropicDialogOpen(false);
 			setOpenAIDialogOpen(false);
+			clearOAuthSessionState();
 			if (provider === "anthropic") {
 				anthropicStatus.refetch();
 			} else {
@@ -207,7 +227,12 @@ export function AiProvidersSettings({
 
 			<AnthropicOAuthDialog
 				open={anthropicDialogOpen}
-				onOpenChange={setAnthropicDialogOpen}
+				onOpenChange={(open) => {
+					setAnthropicDialogOpen(open);
+					if (!open) {
+						void handleCancelLogin();
+					}
+				}}
 				authUrl={authUrl}
 				code={code}
 				onCodeChange={setCode}
@@ -217,7 +242,12 @@ export function AiProvidersSettings({
 
 			<OpenAIOAuthDialog
 				open={openAIDialogOpen}
-				onOpenChange={setOpenAIDialogOpen}
+				onOpenChange={(open) => {
+					setOpenAIDialogOpen(open);
+					if (!open) {
+						void handleCancelLogin();
+					}
+				}}
 				authUrl={authUrl}
 				code={code}
 				onCodeChange={setCode}

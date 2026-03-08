@@ -63,7 +63,8 @@ export function ModelPicker({
 		onModelSelectorOpenChange: onOpenChange,
 	});
 	const {
-		isAnthropicAuthenticated: isAnthropicApiKeyConfigured,
+		isAnthropicAuthenticated,
+		isAnthropicApiKeyConfigured,
 		isSavingAnthropicApiKey,
 		openAnthropicApiKeyDialog,
 		apiKeyDialog: anthropicApiKeyDialog,
@@ -72,7 +73,8 @@ export function ModelPicker({
 		onModelSelectorOpenChange: onOpenChange,
 	});
 	const {
-		isOpenAIAuthenticated: isOpenAIApiKeyConfigured,
+		isOpenAIAuthenticated,
+		isOpenAIApiKeyConfigured,
 		isSavingOpenAIApiKey,
 		openOpenAIApiKeyDialog,
 		apiKeyDialog,
@@ -89,11 +91,6 @@ export function ModelPicker({
 		isModelSelectorOpen: open,
 		onModelSelectorOpenChange: onOpenChange,
 	});
-
-	const isAnthropicAuthenticated =
-		isAnthropicOAuthAuthenticated || isAnthropicApiKeyConfigured;
-	const isOpenAIAuthenticated =
-		isOpenAIOAuthAuthenticated || isOpenAIApiKeyConfigured;
 
 	const isAuthMethodDialogOpen = authMethodProvider !== null;
 

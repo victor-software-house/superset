@@ -47,6 +47,7 @@ export function useOpenAIOAuth({
 	const startOpenAIOAuthMutation = electronTrpc.oauth.startLogin.useMutation();
 	const completeOpenAIOAuthMutation =
 		electronTrpc.oauth.completeLogin.useMutation();
+	const cancelOpenAIOAuthMutation = electronTrpc.oauth.cancelLogin.useMutation();
 
 	useEffect(() => {
 		if (!isModelSelectorOpen) return;
@@ -92,11 +93,12 @@ export function useOpenAIOAuth({
 	}, [oauthUrl]);
 
 	const completeOpenAIOAuth = useCallback(async () => {
+		if (!sessionId) return;
 		setOauthError(null);
 		try {
 			const code = oauthCode.trim();
 			await completeOpenAIOAuthMutation.mutateAsync({
-				sessionId: sessionId!,
+				sessionId,
 				code: code.length > 0 ? code : undefined,
 			});
 			setOauthDialogOpen(false);
@@ -116,18 +118,28 @@ export function useOpenAIOAuth({
 		refetchOpenAIStatus,
 	]);
 
+	const cancelOpenAIOAuthSession = useCallback(() => {
+		if (!sessionId) return;
+		void cancelOpenAIOAuthMutation
+			.mutateAsync({ sessionId })
+			.catch(() => {
+				// Best effort cleanup for abandoned OAuth sessions.
+			});
+	}, [cancelOpenAIOAuthMutation, sessionId]);
+
 	const onOAuthDialogOpenChange = useCallback(
 		(nextOpen: boolean) => {
 			setOauthDialogOpen(nextOpen);
 			if (nextOpen) return;
 			onModelSelectorOpenChange(true);
+			cancelOpenAIOAuthSession();
 
 			setOauthCode("");
 			setOauthError(null);
 			setOauthUrl(null);
 			setSessionId(null);
 		},
-		[onModelSelectorOpenChange],
+		[cancelOpenAIOAuthSession, onModelSelectorOpenChange],
 	);
 	const oauthDialog = useMemo(
 		() => ({

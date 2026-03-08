@@ -49,6 +49,8 @@ export function useAnthropicOAuth({
 		electronTrpc.oauth.startLogin.useMutation();
 	const completeAnthropicOAuthMutation =
 		electronTrpc.oauth.completeLogin.useMutation();
+	const cancelAnthropicOAuthMutation =
+		electronTrpc.oauth.cancelLogin.useMutation();
 
 	useEffect(() => {
 		if (!isModelSelectorOpen) return;
@@ -120,18 +122,28 @@ export function useAnthropicOAuth({
 		refetchAnthropicStatus,
 	]);
 
+	const cancelAnthropicOAuthSession = useCallback(() => {
+		if (!sessionId) return;
+		void cancelAnthropicOAuthMutation
+			.mutateAsync({ sessionId })
+			.catch(() => {
+				// Best effort cleanup for abandoned OAuth sessions.
+			});
+	}, [cancelAnthropicOAuthMutation, sessionId]);
+
 	const onOAuthDialogOpenChange = useCallback(
 		(nextOpen: boolean) => {
 			setOauthDialogOpen(nextOpen);
 			if (nextOpen) return;
 			onModelSelectorOpenChange(true);
+			cancelAnthropicOAuthSession();
 
 			setOauthCode("");
 			setOauthError(null);
 			setOauthUrl(null);
 			setSessionId(null);
 		},
-		[onModelSelectorOpenChange],
+		[cancelAnthropicOAuthSession, onModelSelectorOpenChange],
 	);
 	const oauthDialog = useMemo(
 		() => ({

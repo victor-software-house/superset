@@ -7,8 +7,6 @@ import {
 	exchangeOpenAICode,
 	getValidAccessToken,
 	loadCredentials,
-	refreshAnthropicToken,
-	refreshOpenAIToken,
 	removeCredentials,
 	saveCredentials,
 } from "main/lib/oauth";
@@ -48,13 +46,22 @@ export const createOAuthRouter = () => {
 					return { status: "not_connected" as const };
 				}
 
-				const isExpired = creds.expiresAt
-					? Date.now() > creds.expiresAt
-					: false;
+				const isExpired = Boolean(
+					creds.expiresAt && Date.now() > creds.expiresAt,
+				);
+				if (isExpired) {
+					// Try refreshing before reporting the provider as expired.
+					const refreshedToken = await getValidAccessToken(input.provider);
+					if (refreshedToken) {
+						const refreshedCreds = await loadCredentials(input.provider);
+						return {
+							status: "connected" as const,
+							expiresAt: refreshedCreds?.expiresAt,
+						};
+					}
+				}
 				return {
-					status: (isExpired ? "expired" : "connected") as
-						| "expired"
-						| "connected",
+					status: (isExpired ? "expired" : "connected") as "expired" | "connected",
 					expiresAt: creds.expiresAt,
 				};
 			}),
@@ -132,6 +139,17 @@ export const createOAuthRouter = () => {
 			.input(z.object({ provider: z.enum(["anthropic", "openai"]) }))
 			.mutation(async ({ input }) => {
 				await removeCredentials(input.provider);
+				return { success: true };
+			}),
+
+		cancelLogin: publicProcedure
+			.input(z.object({ sessionId: z.string() }))
+			.mutation(async ({ input }) => {
+				const session = sessions.get(input.sessionId);
+				if (session?.server) {
+					session.server.close();
+				}
+				sessions.delete(input.sessionId);
 				return { success: true };
 			}),
 
