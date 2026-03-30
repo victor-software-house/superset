@@ -9,7 +9,15 @@ export {
 	lightTheme,
 	monokaiTheme,
 } from "./built-in";
-export { parseThemeConfigFile, type ThemeConfigParseResult } from "./import";
+export {
+	isGhosttyFormat,
+	isItermFormat,
+	parseGhosttyTheme,
+	parseItermPlist,
+	parseItermTheme,
+	parseThemeConfigFile,
+	type ThemeConfigParseResult,
+} from "./import";
 export type { TerminalColors, Theme, ThemeMetadata, UIColors } from "./types";
 export {
 	DEFAULT_TERMINAL_COLORS_DARK,

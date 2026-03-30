@@ -48,7 +48,7 @@ export function ThemeSection() {
 		setIsImporting(true);
 		try {
 			const content = await file.text();
-			const parsed = parseThemeConfigFile(content);
+			const parsed = parseThemeConfigFile(content, file.name);
 
 			if (!parsed.ok) {
 				toast.error("Failed to import theme file", {
@@ -130,7 +130,7 @@ export function ThemeSection() {
 					<input
 						ref={fileInputRef}
 						type="file"
-						accept=".json,application/json"
+						accept=".json,.itermcolors,application/json,text/plain"
 						className="hidden"
 						onChange={handleImport}
 					/>
